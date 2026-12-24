@@ -1,23 +1,39 @@
 import os
+from dotenv import load_dotenv
 from flask import Flask, render_template, request, redirect, session
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 
-app = Flask(__name__)
-app.secret_key = 'mysecret'
+# Load variables from a local .env file (used on your laptop, ignored on Render)
+load_dotenv()
 
-# ✅ DATABASE CONFIG (POSTGRES FIX)
+app = Flask(__name__)
+
+# Read SECRET_KEY from Render Environment Variables (safe, not hardcoded in GitHub!)
+app.secret_key = os.environ.get('SECRET_KEY', 'dev-secret-change-in-production')
+
+# ---------------- DATABASE CONFIG ----------------
 db_url = os.environ.get('DATABASE_URL')
 
 if db_url:
+    # Make sure SQLAlchemy uses the modern Psycopg 3 driver (postgresql+psycopg://)
     if db_url.startswith("postgres://"):
-        db_url = db_url.replace("postgres://", "postgresql://", 1)
+        db_url = db_url.replace("postgres://", "postgresql+psycopg://", 1)
+    elif db_url.startswith("postgresql://"):
+        db_url = db_url.replace("postgresql://", "postgresql+psycopg://", 1)
 else:
-    # fallback for local
+    # Fallback for running locally on your own computer without Neon
     db_url = "sqlite:///finance.db"
 
 app.config['SQLALCHEMY_DATABASE_URI'] = db_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+# Important for Neon (serverless Postgres sleeps when idle!)
+if db_url.startswith("postgresql"):
+    app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+        "pool_pre_ping": True,   # Checks if DB is awake before running a query
+        "pool_recycle": 300,     # Refreshes old connections every 5 minutes
+    }
 
 db = SQLAlchemy(app)
 
@@ -38,7 +54,36 @@ class User(db.Model):
     password = db.Column(db.String(200))
 
 
+# ---------------- SAFE DB INITIALIZATION ----------------
+db_initialized = False
+
+def ensure_db():
+    global db_initialized
+    if not db_initialized:
+        db.create_all()
+        db_initialized = True
+
+@app.before_request
+def setup_database_if_needed():
+    # Skip DB check for /health and CSS/static files
+    if request.endpoint in ('health', 'static'):
+        return
+    ensure_db()
+
+# Try creating tables on startup, without crashing the whole server if Neon is still waking up
+try:
+    with app.app_context():
+        ensure_db()
+except Exception as e:
+    print(f"Database init postponed (will retry on first request): {e}")
+
+
 # ---------------- ROUTES ----------------
+
+@app.route('/health')
+def health():
+    return {"status": "ok"}, 200
+
 
 @app.route('/signup', methods=['GET', 'POST'])
 def signup():
@@ -46,7 +91,6 @@ def signup():
         username = request.form['username']
         password = generate_password_hash(request.form['password'])
 
-        # ✅ duplicate user check
         existing_user = User.query.filter_by(username=username).first()
         if existing_user:
             return "User already exists"
@@ -113,7 +157,7 @@ def add():
             amount=amount,
             type=t_type,
             date=date,
-            user=session['user']  # ✅ user mapping
+            user=session['user']
         )
 
         db.session.add(new_data)
@@ -129,9 +173,9 @@ def delete(id):
     if 'user' not in session:
         return redirect('/login')
 
-    data = Transaction.query.get(id)
+    # Modern SQLAlchemy 2.x way (replaces deprecated .query.get())
+    data = db.session.get(Transaction, id)
 
-    # ✅ SECURITY: only delete own data
     if data and data.user == session['user']:
         db.session.delete(data)
         db.session.commit()
@@ -145,11 +189,6 @@ def logout():
     return redirect('/login')
 
 
-# ---------------- DB INIT ----------------
-
-with app.app_context():
-    db.create_all()
-
-
 if __name__ == "__main__":
-    app.run(debug=True)
+    # Debug mode only turns on when FLASK_DEBUG=1 is set locally
+    app.run(debug=os.environ.get('FLASK_DEBUG') == '1')
