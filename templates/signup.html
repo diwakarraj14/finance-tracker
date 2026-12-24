@@ -1,32 +1,48 @@
 {% extends 'base.html' %}
+
+{% block title %}Create Account — Finance Tracker{% endblock %}
+
 {% block content %}
+<button type="button" class="icon-btn floating-theme-toggle" onclick="toggleTheme()" aria-label="Toggle light or dark theme" title="Toggle theme">
+    <span data-theme-icon>☀️</span>
+</button>
 
-<div class="auth-wrapper">
+<div class="center-stage">
+    <div class="surface-card form-card">
+        <div class="form-header">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                </svg>
+            </span>
+            <h1>Create your account</h1>
+            <p>Start tracking income & expenses in seconds</p>
+        </div>
 
-    <div class="auth-card">
-        <h2>✨ Create Account</h2>
-        <p class="subtitle">Join & start tracking your finances</p>
+        {% if error %}
+        <div class="alert alert-error" role="alert">
+            <span>⚠️</span>
+            <span>{{ error }}</span>
+        </div>
+        {% endif %}
 
         <form method="POST">
-
-            <div class="input-group">
-                <input type="text" name="username" placeholder="Username" required>
+            <div class="field">
+                <label for="username">Username</label>
+                <input id="username" type="text" name="username" placeholder="Choose a username" autocomplete="username" required maxlength="50">
             </div>
 
-            <div class="input-group">
-                <input type="password" name="password" placeholder="Password" required>
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" type="password" name="password" placeholder="Create a strong password" autocomplete="new-password" required>
             </div>
 
-            <button type="submit">Create Account</button>
-
+            <button type="submit" class="btn btn-primary btn-full">Create Account</button>
         </form>
 
-        <p class="switch-text">
-            Already have an account?
-            <a href="/login">Login</a>
+        <p class="form-footer">
+            Already have an account? <a href="/login">Sign in</a>
         </p>
     </div>
-
 </div>
-
 {% endblock %}

@@ -1,27 +1,48 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Login</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
+{% extends 'base.html' %}
 
-<div class="login-container">
+{% block title %}Login — Finance Tracker{% endblock %}
 
-    <h2>Welcome Back 👋</h2>
+{% block content %}
+<button type="button" class="icon-btn floating-theme-toggle" onclick="toggleTheme()" aria-label="Toggle light or dark theme" title="Toggle theme">
+    <span data-theme-icon>☀️</span>
+</button>
 
-    <form method="POST">
-        <input type="text" name="username" placeholder="Username" required>
-        
-        <input type="password" name="password" placeholder="Password" required>
-        
-        <button type="submit">Login</button>
-    </form>
+<div class="center-stage">
+    <div class="surface-card form-card">
+        <div class="form-header">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                </svg>
+            </span>
+            <h1>Welcome back</h1>
+            <p>Sign in to manage your personal finances</p>
+        </div>
 
-    <p>Don't have an account?</p>
-    <a href="/signup" class="signup-btn">Create Account</a>
+        {% if error %}
+        <div class="alert alert-error" role="alert">
+            <span>⚠️</span>
+            <span>{{ error }}</span>
+        </div>
+        {% endif %}
 
+        <form method="POST">
+            <div class="field">
+                <label for="username">Username</label>
+                <input id="username" type="text" name="username" placeholder="Enter your username" autocomplete="username" required>
+            </div>
+
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" type="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+        </form>
+
+        <p class="form-footer">
+            Don't have an account? <a href="/signup">Create one</a>
+        </p>
+    </div>
 </div>
-
-</body>
-</html>
+{% endblock %}

@@ -1,26 +1,63 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" data-theme="dark">
 <head>
-    <title>Finance Tracker</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Finance Tracker{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        // Apply saved theme immediately to prevent white/dark flash on reload
+        (function () {
+            const saved = localStorage.getItem('ft-theme');
+            if (saved === 'light' || saved === 'dark') {
+                document.documentElement.setAttribute('data-theme', saved);
+            }
+        })();
+    </script>
+    {% block head %}{% endblock %}
 </head>
 <body>
+    {% block navbar %}{% endblock %}
 
-<!-- HEADER -->
-<header style="background:#007bff; color:white; padding:10px;">
-    <h2>💰 Finance Tracker</h2>
-</header>
+    <main class="page-main">
+        {% block content %}{% endblock %}
+    </main>
 
-<!-- MAIN CONTENT -->
-<div>
-    {% block content %}
-    {% endblock %}
-</div>
+    <footer class="site-footer">
+        <p>
+            Built by <strong>Diwakar Raj</strong>
+            &middot;
+            <a href="https://github.com/diwakarraj14" target="_blank" rel="noopener">GitHub</a>
+            &middot;
+            <a href="https://www.linkedin.com/in/diwakar-raj-nishad" target="_blank" rel="noopener">LinkedIn</a>
+        </p>
+    </footer>
 
-<!-- FOOTER -->
-<footer style="position:fixed; bottom:0; width:100%; background:#222; color:white; text-align:center; padding:10px;">
-    <p>Developed by Diwakar Raj 🚀</p>
-</footer>
+    <script>
+        function updateThemeIcons(theme) {
+            document.querySelectorAll('[data-theme-icon]').forEach(el => {
+                el.textContent = theme === 'dark' ? '☀️' : '🌙';
+            });
+        }
 
+        function toggleTheme() {
+            const html = document.documentElement;
+            const current = html.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+            const next = current === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', next);
+            localStorage.setItem('ft-theme', next);
+            updateThemeIcons(next);
+            window.dispatchEvent(new CustomEvent('ft-theme-change', { detail: next }));
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const current = document.documentElement.getAttribute('data-theme') || 'dark';
+            updateThemeIcons(current);
+        });
+    </script>
+    {% block scripts %}{% endblock %}
 </body>
 </html>

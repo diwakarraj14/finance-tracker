@@ -93,7 +93,7 @@ def signup():
 
         existing_user = User.query.filter_by(username=username).first()
         if existing_user:
-            return "User already exists"
+            return render_template('signup.html', error="That username is already taken. Try another one.")
 
         user = User(username=username, password=password)
         db.session.add(user)
@@ -116,7 +116,7 @@ def login():
             session['user'] = username
             return redirect('/')
         else:
-            return "Invalid credentials"
+            return render_template('login.html', error="Invalid username or password. Please try again.")
 
     return render_template('login.html')
 

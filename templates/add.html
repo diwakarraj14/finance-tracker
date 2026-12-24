@@ -1,37 +1,90 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Add Transaction</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
+{% extends 'base.html' %}
 
-<div class="form-wrapper">
+{% block title %}Add Transaction — Finance Tracker{% endblock %}
 
-    <div class="form-card">
-        <h2>➕ Add Transaction</h2>
+{% block navbar %}
+<header class="navbar">
+    <div class="nav-inner">
+        <a href="/" class="brand">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                </svg>
+            </span>
+            <span>Finance Tracker</span>
+        </a>
+
+        <div class="nav-actions">
+            <button type="button" class="icon-btn" onclick="toggleTheme()" aria-label="Toggle light or dark theme" title="Toggle theme">
+                <span data-theme-icon>☀️</span>
+            </button>
+            <a href="/" class="btn btn-ghost">← Dashboard</a>
+        </div>
+    </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<div class="center-stage">
+    <div class="surface-card form-card">
+        <div class="form-header">
+            <h2>Add Transaction</h2>
+            <p>Log a new income or expense entry to your account</p>
+        </div>
+
+        {% if error %}
+        <div class="alert alert-error" role="alert">
+            <span>⚠️</span>
+            <span>{{ error }}</span>
+        </div>
+        {% endif %}
 
         <form method="POST">
+            <div class="field">
+                <label>Type</label>
+                <div class="type-toggle">
+                    <label>
+                        <input type="radio" name="type" value="Income" checked>
+                        <span class="type-option">↗ Income</span>
+                    </label>
+                    <label>
+                        <input type="radio" name="type" value="Expense">
+                        <span class="type-option">↘ Expense</span>
+                    </label>
+                </div>
+            </div>
 
-            <input type="text" name="description" placeholder="Description" required>
+            <div class="field">
+                <label for="description">Description</label>
+                <input id="description" type="text" name="description" placeholder="e.g., Monthly salary, Groceries" required maxlength="100">
+            </div>
 
-            <input type="number" name="amount" step="0.01" placeholder="Enter amount" required>
+            <div class="field">
+                <label for="amount">Amount (₹)</label>
+                <input id="amount" type="number" name="amount" step="0.01" min="0.01" placeholder="0.00" required>
+            </div>
 
-            <select name="type">
-                <option value="Income">Income</option>
-                <option value="Expense">Expense</option>
-            </select>
+            <div class="field">
+                <label for="date">Date</label>
+                <input id="date" type="date" name="date" required>
+            </div>
 
-            <input type="date" name="date" required>
-
-            <button type="submit">Add Transaction</button>
-
+            <button type="submit" class="btn btn-primary btn-full">Save Transaction</button>
         </form>
 
-        <a href="/" class="back-btn">⬅ Back</a>
+        <div style="text-align: center;">
+            <a href="/" class="back-link">← Back to Dashboard</a>
+        </div>
     </div>
-
 </div>
+{% endblock %}
 
-</body>
-</html>
+{% block scripts %}
+<script>
+    // Default the date picker to today for faster entry
+    const dateInput = document.getElementById('date');
+    if (dateInput && !dateInput.value) {
+        dateInput.value = new Date().toISOString().split('T')[0];
+    }
+</script>
+{% endblock %}

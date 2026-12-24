@@ -1,100 +1,228 @@
-<!DOCTYPE html>
-<html>
+{% extends 'base.html' %}
 
-<head>
-    <title>Finance Dashboard</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% block title %}Dashboard — Finance Tracker{% endblock %}
 
-</head>
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
 
-<body>
+{% block navbar %}
+<header class="navbar">
+    <div class="nav-inner">
+        <a href="/" class="brand">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                </svg>
+            </span>
+            <span>Finance Tracker</span>
+        </a>
 
-    <div class="navbar">
-    <div class="nav-left">
-        <h2>📊 Finance Dashboard</h2>
-        <p>👤 Logged in as: <b>{{ session['user'] }}</b></p>
+        <div class="nav-actions">
+            <div class="user-pill" title="{{ session['user'] }}">
+                <span class="user-avatar">{{ session['user'][0] }}</span>
+                <span class="user-name">{{ session['user'] }}</span>
+            </div>
+            <button type="button" class="icon-btn" onclick="toggleTheme()" aria-label="Toggle light or dark theme" title="Toggle theme">
+                <span data-theme-icon>☀️</span>
+            </button>
+            <a href="/logout" class="btn btn-ghost">Logout</a>
+        </div>
+    </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Greeting + Primary Action -->
+    <div class="page-header">
+        <div>
+            <h1>Welcome back, {{ session['user'] }}</h1>
+            <p class="page-subtitle">Here is your live income, expense, and balance overview.</p>
+        </div>
+        <a href="/add" class="btn btn-primary">+ Add Transaction</a>
     </div>
 
-    <div class="nav-right">
-        <a href="/logout" class="logout-btn">Logout</a>
-    </div>
-</div>
-
-        <!-- CARDS -->
-        <div class="dashboard">
-            <div class="card income">Income <br> ₹{{ income }}</div>
-            <div class="card expense">Expense <br> ₹{{ expense }}</div>
-            <div class="card balance">Balance <br> ₹{{ balance }}</div>
+    <!-- KPI Cards -->
+    <section class="stats-grid" aria-label="Financial summary">
+        <div class="surface-card stat-card balance">
+            <div class="stat-top">
+                <span class="stat-label">Total Balance</span>
+                <span class="stat-icon" aria-hidden="true">₹</span>
+            </div>
+            <div class="stat-value tabular-nums">₹{{ "{:,.2f}".format(balance) }}</div>
+            <p class="stat-meta">
+                {% if income > 0 %}
+                    Saving {{ "{:.1f}".format((balance / income) * 100) }}% of income
+                {% else %}
+                    Add an income to track savings rate
+                {% endif %}
+            </p>
         </div>
 
-        <br>
-        <a href="/add">+ Add Transaction</a>
+        <div class="surface-card stat-card income">
+            <div class="stat-top">
+                <span class="stat-label">Total Income</span>
+                <span class="stat-icon" aria-hidden="true">↗</span>
+            </div>
+            <div class="stat-value tabular-nums">+₹{{ "{:,.2f}".format(income) }}</div>
+            <p class="stat-meta">Total earnings recorded</p>
+        </div>
 
-        <!-- TABLE -->
-        <table>
-            <tr>
-                <th>Description</th>
-                <th>Amount</th>
-                <th>Type</th>
-                <th>Date</th>
-                <th>Action</th>
-            </tr>
+        <div class="surface-card stat-card expense">
+            <div class="stat-top">
+                <span class="stat-label">Total Expense</span>
+                <span class="stat-icon" aria-hidden="true">↘</span>
+            </div>
+            <div class="stat-value tabular-nums">-₹{{ "{:,.2f}".format(expense) }}</div>
+            <p class="stat-meta">Total spending recorded</p>
+        </div>
+    </section>
 
-            {% for t in data %}
-            <tr>
-                <td>{{ t.description }}</td>
-                <td>₹{{ t.amount }}</td>
-                <td>{{ t.type }}</td>
-                <td>{{ t.date }}</td>
-                <td><a href="/delete/{{ t.id }}">Delete</a></td>
-            </tr>
-            {% endfor %}
-        </table>
+    <!-- Main Grid: Transactions + Doughnut Chart -->
+    <section class="content-grid">
+        <!-- Transactions Table Card -->
+        <div class="surface-card">
+            <div class="card-header">
+                <h2>Recent Transactions</h2>
+                <span class="count-badge">{{ data|length }} {{ 'entry' if data|length == 1 else 'entries' }}</span>
+            </div>
 
-       <!-- GRAPH SECTION -->
-<div class="chart-card">
-    <h3>📊 Income vs Expense</h3>
+            {% if data %}
+            <div class="table-scroll">
+                <table class="tx-table">
+                    <thead>
+                        <tr>
+                            <th>Description</th>
+                            <th>Type</th>
+                            <th>Date</th>
+                            <th class="text-right">Amount</th>
+                            <th class="text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in data|reverse %}
+                        <tr>
+                            <td class="tx-desc">{{ t.description }}</td>
+                            <td>
+                                <span class="type-badge {{ t.type|lower }}">
+                                    {{ '↗' if t.type == 'Income' else '↘' }} {{ t.type }}
+                                </span>
+                            </td>
+                            <td class="tx-date">{{ t.date }}</td>
+                            <td class="text-right amount-cell tabular-nums {{ 'amount-income' if t.type == 'Income' else 'amount-expense' }}">
+                                {{ '+' if t.type == 'Income' else '-' }}₹{{ "{:,.2f}".format(t.amount) }}
+                            </td>
+                            <td class="text-right">
+                                <a href="/delete/{{ t.id }}" class="delete-btn" onclick="return confirm('Delete this transaction?');">Delete</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon" aria-hidden="true">📊</div>
+                <h3>No transactions yet</h3>
+                <p>Add your first income or expense to see your dashboard and chart come alive.</p>
+                <a href="/add" class="btn btn-primary">+ Add First Transaction</a>
+            </div>
+            {% endif %}
+        </div>
 
-    <div class="chart-container">
-        <canvas id="myChart"></canvas>
-    </div>
+        <!-- Chart Card -->
+        <div class="surface-card">
+            <div class="card-header">
+                <h2>Cash Flow Breakdown</h2>
+            </div>
+
+            <div class="chart-body">
+                {% if income > 0 or expense > 0 %}
+                <div class="chart-box">
+                    <canvas id="cashflowChart"></canvas>
+                    <div class="chart-center">
+                        <span class="chart-center-label">Net Balance</span>
+                        <span class="chart-center-value tabular-nums">₹{{ "{:,.0f}".format(balance) }}</span>
+                    </div>
+                </div>
+                {% else %}
+                <div class="empty-state" style="padding: 28px 16px;">
+                    <div class="empty-icon" aria-hidden="true">🥧</div>
+                    <h3>No chart data yet</h3>
+                    <p>Your income vs. expense ring will appear here automatically.</p>
+                </div>
+                {% endif %}
+
+                <div class="chart-legend">
+                    <div class="legend-item">
+                        <div class="legend-title"><span class="legend-dot income"></span>Income</div>
+                        <div class="legend-value tabular-nums">₹{{ "{:,.2f}".format(income) }}</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-title"><span class="legend-dot expense"></span>Expense</div>
+                        <div class="legend-value tabular-nums">₹{{ "{:,.2f}".format(expense) }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
 </div>
+{% endblock %}
 
-
-
+{% block scripts %}
+{% if income > 0 or expense > 0 %}
 <script>
-    const ctx = document.getElementById('myChart');
+    const ctx = document.getElementById('cashflowChart');
+    const incomeVal = {{ income|tojson }};
+    const expenseVal = {{ expense|tojson }};
 
-    new Chart(ctx, {
-        type: 'pie',
+    function getChartColors() {
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        return {
+            income: isLight ? '#059669' : '#10b981',
+            expense: isLight ? '#e11d48' : '#f43f5e',
+            border: isLight ? '#ffffff' : '#111827'
+        };
+    }
+
+    const palette = getChartColors();
+
+    const chart = new Chart(ctx, {
+        type: 'doughnut',
         data: {
             labels: ['Income', 'Expense'],
             datasets: [{
-                data: [{{ income }}, {{ expense }}],
-                backgroundColor: ['#28a745', '#dc3545'],
-                borderWidth: 2
+                data: [incomeVal, expenseVal],
+                backgroundColor: [palette.income, palette.expense],
+                borderColor: palette.border,
+                borderWidth: 4,
+                hoverOffset: 8,
+                borderRadius: 6
             }]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
+            cutout: '72%',
             plugins: {
-                legend: {
-                    position: 'bottom'
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: (context) => ` ${context.label}: ₹${Number(context.raw).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
+                    }
                 }
             }
         }
     });
+
+    // Update chart ring colors smoothly when user switches Dark/Light theme
+    window.addEventListener('ft-theme-change', () => {
+        const next = getChartColors();
+        chart.data.datasets[0].backgroundColor = [next.income, next.expense];
+        chart.data.datasets[0].borderColor = next.border;
+        chart.update();
+    });
 </script>
-<footer class="footer">
-    <p>
-        🚀 Developed by <b>Diwakar Raj</b> |
-        <a href="https://github.com/diwakarraj14" target="_blank">GitHub</a> |
-        <a href="https://www.linkedin.com/in/diwakar-raj-nishad" target="_blank">LinkedIn</a>
-    </p>
-</footer>
-
-</body>
-
-</html>
+{% endif %}
+{% endblock %}
